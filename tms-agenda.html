@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2C3E50">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TMS Agenda">
+<title>TMS · Agenda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --azul: #2C3E50;
+  --violeta: #5B4EFF;
+  --violeta-light: #ece9ff;
+  --gris: #f4f5f8;
+  --gris-med: #e2e5ea;
+  --texto: #1a1f2e;
+  --sub: #6b7280;
+  --blanco: #ffffff;
+  --verde: #22c55e;
+  --naranja: #f59e0b;
+  --rojo: #ef4444;
+  --sombra: 0 2px 8px rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Inter', sans-serif; background: var(--gris); color: var(--texto); min-height: 100vh; padding-bottom: 80px; }
+
+.header { background: var(--azul); padding: 14px 16px 0; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+.header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.brand { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; color: var(--blanco); letter-spacing: -0.3px; }
+.brand span { color: var(--violeta); }
+.fecha-hoy { font-size: 11px; color: rgba(255,255,255,0.5); font-weight: 500; }
+
+.tabs { display: flex; gap: 4px; }
+.tab { flex: 1; padding: 9px 4px; border: none; border-radius: 8px 8px 0 0; font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.5); border-bottom: 2px solid transparent; }
+.tab.active { background: rgba(91,78,255,0.2); color: var(--blanco); border-bottom: 2px solid var(--violeta); }
+
+.seccion { display: none; padding: 14px; }
+.seccion.activa { display: block; }
+
+.card { background: var(--blanco); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: var(--sombra); }
+.card-titulo { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; color: var(--azul); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.badge { background: var(--violeta-light); color: var(--violeta); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+
+label { display: block; font-size: 11px; font-weight: 600; color: var(--sub); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+input, textarea, select { width: 100%; border: 1.5px solid var(--gris-med); border-radius: 9px; padding: 9px 11px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--texto); background: var(--blanco); margin-bottom: 10px; -webkit-appearance: none; appearance: none; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--violeta); box-shadow: 0 0 0 3px rgba(91,78,255,0.1); }
+textarea { resize: vertical; min-height: 68px; }
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 10px 16px; border: none; border-radius: 10px; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--violeta); color: var(--blanco); width: 100%; }
+.btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
+.btn-outline { background: transparent; border: 1.5px solid var(--gris-med); color: var(--sub); }
+.btn-danger { background: #fee2e2; color: var(--rojo); }
+.btn-export { background: var(--azul); color: var(--blanco); flex: 1; }
+.btn-icon { background: var(--gris); border: none; border-radius: 8px; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+
+.nav-fecha { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.nav-fecha input[type="date"] { flex: 1; margin: 0; font-weight: 600; color: var(--azul); text-align: center; }
+.btn-nav { background: var(--blanco); border: 1.5px solid var(--gris-med); border-radius: 8px; width: 36px; height: 36px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--azul); flex-shrink: 0; }
+
+.tarea-item { display: flex; align-items: flex-start; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--gris); }
+.tarea-item:last-child { border-bottom: none; }
+.tarea-check { width: 20px; height: 20px; border: 2px solid var(--gris-med); border-radius: 6px; flex-shrink: 0; margin-top: 1px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.tarea-check.done { background: var(--verde); border-color: var(--verde); color: white; font-size: 11px; }
+.tarea-body { flex: 1; min-width: 0; }
+.tarea-texto { font-size: 14px; line-height: 1.4; word-break: break-word; }
+.tarea-texto.tachado { text-decoration: line-through; color: var(--sub); }
+.tarea-hora { font-size: 11px; color: var(--sub); font-weight: 600; margin-bottom: 2px; }
+.tarea-acciones { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+.tarea-prioridad { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
+.p-alta { background: #fee2e2; color: var(--rojo); }
+.p-media { background: #fef3c7; color: #b45309; }
+.p-baja { background: #dcfce7; color: #16a34a; }
+
+.pedido-item { padding: 12px; background: var(--gris); border-radius: 10px; margin-bottom: 8px; border-left: 3px solid var(--violeta); }
+.pedido-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 8px; }
+.pedido-sector { font-weight: 700; font-size: 13px; color: var(--azul); }
+.pedido-responsable { font-size: 11px; color: var(--sub); margin-top: 1px; }
+.pedido-tipo { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 5px; background: var(--violeta-light); color: var(--violeta); flex-shrink: 0; }
+.pedido-desc { font-size: 13px; color: var(--texto); line-height: 1.4; margin-bottom: 8px; }
+.pedido-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pedido-fecha { font-size: 11px; color: var(--sub); }
+.pedido-acciones { display: flex; gap: 5px; align-items: center; }
+.estado-badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 5px; cursor: pointer; user-select: none; }
+.estado-pendiente { background: #fef3c7; color: #b45309; }
+.estado-en-curso { background: #dbeafe; color: #1d4ed8; }
+.estado-resuelto { background: #dcfce7; color: #16a34a; }
+
+.alarma-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--gris); }
+.alarma-item:last-child { border-bottom: none; }
+.alarma-hora { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; color: var(--azul); min-width: 56px; }
+.alarma-body { flex: 1; }
+.alarma-label { font-size: 13px; font-weight: 600; }
+.alarma-dias { font-size: 11px; color: var(--sub); margin-top: 2px; }
+.alarma-toggle { width: 40px; height: 22px; background: var(--gris-med); border-radius: 11px; cursor: pointer; position: relative; transition: background 0.2s; flex-shrink: 0; border: none; }
+.alarma-toggle.on { background: var(--violeta); }
+.alarma-toggle::after { content: ''; position: absolute; width: 16px; height: 16px; background: white; border-radius: 50%; top: 3px; left: 3px; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+.alarma-toggle.on::after { left: 21px; }
+
+.export-bar { display: flex; gap: 6px; margin-bottom: 10px; }
+.filtros { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+.filtro-btn { padding: 5px 11px; border-radius: 20px; border: 1.5px solid var(--gris-med); background: var(--blanco); font-size: 12px; font-weight: 600; color: var(--sub); cursor: pointer; }
+.filtro-btn.active { background: var(--violeta); border-color: var(--violeta); color: var(--blanco); }
+
+.contador { display: flex; gap: 8px; margin-bottom: 12px; }
+.contador-item { flex: 1; background: var(--blanco); border-radius: 10px; padding: 10px 8px; text-align: center; box-shadow: var(--sombra); }
+.contador-num { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: var(--azul); line-height: 1; }
+.contador-label { font-size: 10px; color: var(--sub); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 3px; }
+
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; min-width: 0; }
+
+.search-wrap { position: relative; margin-bottom: 10px; }
+.search-wrap input { padding-left: 34px; margin: 0; }
+.search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--sub); font-size: 14px; pointer-events: none; }
+
+.periodo-wrap { background: var(--blanco); border-radius: 12px; padding: 12px; margin-bottom: 10px; box-shadow: var(--sombra); }
+.periodo-titulo { font-size: 11px; font-weight: 600; color: var(--sub); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
+.periodo-row { display: flex; gap: 8px; align-items: flex-end; }
+.periodo-row > div { flex: 1; }
+.periodo-row input { margin: 0; }
+.periodo-row label { margin-bottom: 4px; }
+
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: flex-end; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--blanco); border-radius: 18px 18px 0 0; padding: 24px 18px 32px; width: 100%; max-width: 480px; animation: slideUp 0.2s ease; }
+@keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal h3 { font-family: 'Space Grotesk', sans-serif; font-size: 16px; margin-bottom: 6px; }
+.modal p { font-size: 13px; color: var(--sub); margin-bottom: 16px; }
+.modal-btns { display: flex; gap: 10px; }
+.modal label { text-transform: uppercase; font-size: 11px; color: var(--sub); font-weight: 600; letter-spacing: 0.4px; margin-bottom: 4px; display: block; }
+.modal input, .modal select, .modal textarea { margin-bottom: 10px; }
+
+.sector-item { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--gris); }
+.sector-item:last-child { border-bottom: none; }
+.sector-nombre { font-size: 13px; font-weight: 600; color: var(--azul); }
+.sector-operarios { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--azul); color: white; padding: 10px 18px; border-radius: 20px; font-size: 13px; font-weight: 600; opacity: 0; transition: all 0.2s; z-index: 300; white-space: nowrap; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.loading { text-align: center; padding: 20px; color: var(--sub); font-size: 13px; }
+.spinner { width: 24px; height: 24px; border: 2px solid var(--gris-med); border-top-color: var(--violeta); border-radius: 50%; animation: spin 0.6s linear infinite; margin: 0 auto 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.vacio { text-align: center; padding: 28px 16px; color: var(--sub); font-size: 13px; }
+.vacio-icon { font-size: 30px; margin-bottom: 6px; }
+
+.dias-semana { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.dia-btn { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--gris-med); background: var(--blanco); font-size: 11px; font-weight: 700; color: var(--sub); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.dia-btn.sel { background: var(--violeta); border-color: var(--violeta); color: white; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="brand">TMS <span>·</span> Agenda</div>
+    <div class="fecha-hoy" id="fecha-display"></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="cambiarTab('agenda',this)">📋 Agenda</button>
+    <button class="tab" onclick="cambiarTab('pedidos',this)">📝 Pedidos</button>
+    <button class="tab" onclick="cambiarTab('nuevo-pedido',this)">＋ Nuevo</button>
+    <button class="tab" onclick="cambiarTab('alarmas',this)">🔔 Alarmas</button>
+    <button class="tab" onclick="cambiarTab('config',this)">⚙️</button>
+  </div>
+</div>
+
+<!-- AGENDA -->
+<div id="tab-agenda" class="seccion activa">
+  <div class="nav-fecha">
+    <button class="btn-nav" onclick="cambiarDia(-1)">‹</button>
+    <input type="date" id="fecha-agenda" onchange="renderAgenda()">
+    <button class="btn-nav" onclick="cambiarDia(1)">›</button>
+  </div>
+  <div class="contador">
+    <div class="contador-item"><div class="contador-num" id="cnt-total">0</div><div class="contador-label">Total</div></div>
+    <div class="contador-item"><div class="contador-num" id="cnt-hechas" style="color:var(--verde)">0</div><div class="contador-label">Hechas</div></div>
+    <div class="contador-item"><div class="contador-num" id="cnt-pend" style="color:var(--naranja)">0</div><div class="contador-label">Pend.</div></div>
+  </div>
+  <div class="card">
+    <div class="card-titulo">Nueva tarea</div>
+    <input type="text" id="tarea-texto" placeholder="¿Qué tenés que hacer?" onkeydown="if(event.key==='Enter')agregarTarea()">
+    <div class="row">
+      <div><label>Prioridad</label><select id="tarea-prioridad"><option value="media">Media</option><option value="alta">Alta</option><option value="baja">Baja</option></select></div>
+      <div><label>Hora</label><input type="time" id="tarea-hora"></div>
+    </div>
+    <button class="btn btn-primary" onclick="agregarTarea()">+ Agregar tarea</button>
+  </div>
+  <div class="card">
+    <div class="card-titulo">Tareas del día <span class="badge" id="badge-fecha"></span></div>
+    <div id="lista-tareas"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+  </div>
+</div>
+
+<!-- PEDIDOS -->
+<div id="tab-pedidos" class="seccion">
+  <div class="periodo-wrap">
+    <div class="periodo-titulo">📅 Filtrar por período</div>
+    <div class="periodo-row">
+      <div><label>Desde</label><input type="date" id="filtro-desde" onchange="renderPedidos()"></div>
+      <div><label>Hasta</label><input type="date" id="filtro-hasta" onchange="renderPedidos()"></div>
+      <button class="btn btn-sm btn-outline" onclick="limpiarPeriodo()" style="margin-bottom:0;height:38px;align-self:flex-end">✕</button>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="buscar-pedido" placeholder="Buscar por sector, descripción..." oninput="renderPedidos()">
+  </div>
+  <div class="filtros">
+    <button class="filtro-btn active" onclick="filtrarPedidos('todos',this)">Todos</button>
+    <button class="filtro-btn" onclick="filtrarPedidos('pendiente',this)">Pendiente</button>
+    <button class="filtro-btn" onclick="filtrarPedidos('en-curso',this)">En curso</button>
+    <button class="filtro-btn" onclick="filtrarPedidos('resuelto',this)">Resuelto</button>
+  </div>
+  <div class="export-bar">
+    <button class="btn btn-export btn-sm" onclick="exportarExcel()">📊 Excel</button>
+    <button class="btn btn-export btn-sm" onclick="exportarPDF()">📄 PDF</button>
+    <button class="btn btn-export btn-sm" onclick="exportarWord()">📝 Word</button>
+  </div>
+  <div id="lista-pedidos"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+</div>
+
+<!-- NUEVO PEDIDO -->
+<div id="tab-nuevo-pedido" class="seccion">
+  <div class="card">
+    <div class="card-titulo">Registrar pedido / necesidad</div>
+    <label>Sector / Base</label>
+    <select id="p-sector" onchange="cargarOperarios()"><option value="">— Seleccioná un sector —</option></select>
+    <label>Encargado</label>
+    <select id="p-encargado"><option value="">— Primero elegí sector —</option></select>
+    <div class="row">
+      <div><label>Tipo</label><select id="p-tipo"><option value="Visita">Visita</option><option value="Llamada">Llamada</option><option value="WhatsApp">WhatsApp</option><option value="Otro">Otro</option></select></div>
+      <div><label>Fecha</label><input type="date" id="p-fecha"></div>
+    </div>
+    <label>Descripción</label>
+    <textarea id="p-descripcion" placeholder="Qué necesitan, qué te pidieron..."></textarea>
+    <label>Estado inicial</label>
+    <select id="p-estado"><option value="pendiente">Pendiente</option><option value="en-curso">En curso</option><option value="resuelto">Resuelto</option></select>
+    <button class="btn btn-primary" onclick="guardarPedido()">Guardar registro</button>
+  </div>
+</div>
+
+<!-- ALARMAS -->
+<div id="tab-alarmas" class="seccion">
+  <div class="card">
+    <div class="card-titulo">Nueva alarma</div>
+    <label>Descripción</label>
+    <input type="text" id="al-label" placeholder="Ej: Llamar a ACUDIR Avellaneda">
+    <div class="row">
+      <div><label>Hora</label><input type="time" id="al-hora"></div>
+      <div><label>Repetir</label><select id="al-repetir" onchange="toggleDiasWrap()"><option value="una-vez">Una vez</option><option value="semanal">Semanal</option><option value="diaria">Todos los días</option></select></div>
+    </div>
+    <div id="dias-wrap" style="display:none">
+      <label>Días</label>
+      <div class="dias-semana">
+        <button class="dia-btn" onclick="toggleDia(this)">L</button>
+        <button class="dia-btn" onclick="toggleDia(this)">M</button>
+        <button class="dia-btn" onclick="toggleDia(this)">X</button>
+        <button class="dia-btn" onclick="toggleDia(this)">J</button>
+        <button class="dia-btn" onclick="toggleDia(this)">V</button>
+        <button class="dia-btn" onclick="toggleDia(this)">S</button>
+        <button class="dia-btn" onclick="toggleDia(this)">D</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="agregarAlarma()">🔔 Crear alarma</button>
+  </div>
+  <div class="card">
+    <div class="card-titulo">Alarmas activas</div>
+    <div id="lista-alarmas"><div class="vacio"><div class="vacio-icon">🔔</div>Sin alarmas configuradas</div></div>
+  </div>
+</div>
+
+<!-- CONFIG -->
+<div id="tab-config" class="seccion">
+  <div class="card">
+    <div class="card-titulo">Sectores y operarios</div>
+    <button class="btn btn-primary" onclick="abrirModalSector(null)" style="margin-bottom:12px">+ Agregar sector</button>
+    <div id="lista-sectores"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+  </div>
+</div>
+
+<!-- MODAL BORRAR -->
+<div class="modal-overlay" id="modal-borrar">
+  <div class="modal">
+    <h3>¿Borrar este registro?</h3>
+    <p>Esta acción no se puede deshacer.</p>
+    <div class="modal-btns">
+      <button class="btn btn-outline" style="flex:1" onclick="cerrarModal('modal-borrar')">Cancelar</button>
+      <button class="btn btn-danger" style="flex:1" onclick="confirmarBorrar()">Borrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR TAREA -->
+<div class="modal-overlay" id="modal-editar-tarea">
+  <div class="modal">
+    <h3>Editar tarea</h3>
+    <label>Descripción</label><input type="text" id="edit-tarea-texto">
+    <div class="row">
+      <div><label>Prioridad</label><select id="edit-tarea-prioridad"><option value="media">Media</option><option value="alta">Alta</option><option value="baja">Baja</option></select></div>
+      <div><label>Hora</label><input type="time" id="edit-tarea-hora"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-outline" style="flex:1" onclick="cerrarModal('modal-editar-tarea')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:1" onclick="confirmarEditarTarea()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR PEDIDO -->
+<div class="modal-overlay" id="modal-editar-pedido">
+  <div class="modal">
+    <h3>Editar pedido</h3>
+    <label>Sector</label><select id="edit-sector" onchange="cargarOperariosEdit()"><option value="">— Seleccioná —</option></select>
+    <label>Encargado</label><select id="edit-encargado"></select>
+    <div class="row">
+      <div><label>Tipo</label><select id="edit-tipo"><option value="Visita">Visita</option><option value="Llamada">Llamada</option><option value="WhatsApp">WhatsApp</option><option value="Otro">Otro</option></select></div>
+      <div><label>Fecha</label><input type="date" id="edit-fecha"></div>
+    </div>
+    <label>Descripción</label><textarea id="edit-descripcion"></textarea>
+    <label>Estado</label><select id="edit-estado"><option value="pendiente">Pendiente</option><option value="en-curso">En curso</option><option value="resuelto">Resuelto</option></select>
+    <div class="modal-btns">
+      <button class="btn btn-outline" style="flex:1" onclick="cerrarModal('modal-editar-pedido')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:1" onclick="confirmarEditarPedido()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SECTOR -->
+<div class="modal-overlay" id="modal-sector">
+  <div class="modal">
+    <h3 id="modal-sector-titulo">Nuevo sector</h3>
+    <label>Nombre del sector</label><input type="text" id="sect-nombre" placeholder="Ej: ACUDIR AVELLANEDA">
+    <label>Operarios (uno por línea: Legajo NOMBRE)</label>
+    <textarea id="sect-operarios" placeholder="620 CHAVEZ, Nicolás&#10;1512 ULLUA, Eduardo" style="min-height:100px"></textarea>
+    <div class="modal-btns">
+      <button class="btn btn-outline" style="flex:1" onclick="cerrarModal('modal-sector')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:1" onclick="confirmarSector()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase CDN compat (no module, funciona con onclick) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// ========== FIREBASE INIT ==========
+firebase.initializeApp({
+  apiKey: "AIzaSyAo4_swKk59FkNZPryOHhJQ5_3Ryv_lSA8",
+  authDomain: "tms-asistencia.firebaseapp.com",
+  projectId: "tms-asistencia",
+  storageBucket: "tms-asistencia.firebasestorage.app",
+  messagingSenderId: "433088651961",
+  appId: "1:433088651961:web:2a269b6bd36347d6187168"
+});
+const db = firebase.firestore();
+
+// ========== DATOS INICIALES ==========
+const SECTORES_INICIALES = [
+  { nombre: "ACUDIR ALBERDI/AV LA PLATA", operarios: [{legajo:"620",nombre:"CHAVEZ, Nicolás Cristian"}] },
+  { nombre: "ACUDIR AVELLANEDA/QUILMES", operarios: [{legajo:"1512",nombre:"ULLUA, Eduardo"}] },
+  { nombre: "ACUDIR MONTE GRANDE/E.RIOS", operarios: [{legajo:"1462",nombre:"GODOY, Horacio Ernesto"}] },
+  { nombre: "ACUDIR TRIUNVIRATO/DEVOTO", operarios: [{legajo:"1646",nombre:"VIERA, Brian Nahuel"}] },
+  { nombre: "ACUDIR J B JUSTO/CABRERA", operarios: [{legajo:"1544",nombre:"JAIME DIAZ, Andrés"}] },
+  { nombre: "ACUDIR LANUS/LOMAS", operarios: [{legajo:"1220",nombre:"LOBO, Enrique"}] },
+  { nombre: "ACUDIR SEGUI", operarios: [{legajo:"393",nombre:"PERALTA, Martín"},{legajo:"1867",nombre:"CHELI, Nehemias Pablo Asaf"}] },
+  { nombre: "ALVAREZ & ASOCIADOS", operarios: [{legajo:"1095",nombre:"BENITEZ GIMENEZ, Marcelina"}] },
+  { nombre: "BANCO INDUSTRIAL - CALZADA", operarios: [{legajo:"556",nombre:"PINTO, Cintia Sabrina"}] },
+  { nombre: "BANCO INDUSTRIAL - CAÑUELAS", operarios: [{legajo:"1282",nombre:"PEREZ, Yonathan"}] },
+  { nombre: "BANCO INDUSTRIAL - EZEIZA", operarios: [{legajo:"1342",nombre:"PEREZ, Melina"}] },
+  { nombre: "BNP PARIBAS", operarios: [{legajo:"467",nombre:"CASTILLO LOPEZ, Amelia"},{legajo:"1093",nombre:"PALACIOS, Verónica"}] },
+  { nombre: "EPECUEN", operarios: [{legajo:"1543",nombre:"BARRIOS, Gonzalo"}] },
+  { nombre: "GRI-CALVIÑO", operarios: [{legajo:"1545",nombre:"BAEZ, Franco Daniel"},{legajo:"394",nombre:"ARRIOLA, Noelia"},{legajo:"399",nombre:"REINOSO, Angel"},{legajo:"1126",nombre:"MACHADO, Walter"},{legajo:"1325",nombre:"REINOSO, Facundo Oscar"},{legajo:"1680",nombre:"MONTAÑANA, Gabriel"}] },
+  { nombre: "HORMIGAZ", operarios: [{legajo:"1329",nombre:"ALARCON GONZALEZ, Adan Cesar"},{legajo:"1716",nombre:"RODRIGUEZ, Alexis"},{legajo:"1500",nombre:"FLORES, Lucia"},{legajo:"1892",nombre:"ESPEJO FLOR, Luciano Emanuel"},{legajo:"1906",nombre:"PEREZ, Lucrecia Noemí"}] },
+  { nombre: "LICHYTEX", operarios: [{legajo:"1095",nombre:"BENITEZ GIMENEZ, Marcelina"},{legajo:"1880",nombre:"SILGUERO VERA, Ivana Lizabeth"}] },
+  { nombre: "LICHYTEX DEPOSITO", operarios: [{legajo:"1477",nombre:"BARRIOS, José Ignacio"}] },
+  { nombre: "MANN HUMMEL OFICINA", operarios: [{legajo:"1607",nombre:"CABRERA, Lorenza"}] },
+  { nombre: "MANN HUMMEL PLANTA", operarios: [{legajo:"703",nombre:"MOSER, Andrés"},{legajo:"1478",nombre:"ROSALES, Fernando"},{legajo:"1580",nombre:"ROMERO, Natalia"},{legajo:"1581",nombre:"ARMOA, Jonas"},{legajo:"1661",nombre:"LEIVA, Ariel"}] },
+  { nombre: "UV VIS METROLAB", operarios: [{legajo:"1205",nombre:"RODRIGUEZ, Adriana Constanza"}] },
+  { nombre: "OIM ARG", operarios: [{legajo:"1183",nombre:"GALEANO, Nahuel"}] },
+  { nombre: "TEXTIL XIAT", operarios: [{legajo:"1693",nombre:"ACOSTA ARAQUE, Didier Andrey"}] },
+  { nombre: "DIA ADROGUE/CALZADA", operarios: [{legajo:"1117",nombre:"CABRERA, Héctor Osmar"}] },
+  { nombre: "DIA L. DE ZAMORA", operarios: [{legajo:"1571",nombre:"BAES, Cecilia"},{legajo:"1572",nombre:"SANDOVAL, Antonella Abril"}] },
+  { nombre: "DIA MONTE GRANDE", operarios: [{legajo:"1692",nombre:"TORRES, Juan Andrés"}] },
+  { nombre: "DIA MALVINAS", operarios: [{legajo:"229",nombre:"VALENCIA, Elizabeth"}] },
+  { nombre: "DIA TEMPERLEY", operarios: [{legajo:"1054",nombre:"INSINGA, Alejandro"}] },
+  { nombre: "DIA BANFIELD/LA TABLADA", operarios: [{legajo:"1894",nombre:"GONZALEZ, Karen Elizabeth"}] }
+];
+
+// ========== ESTADO ==========
+var sectores = [];
+var pedidos = [];
+var alarmas = [];
+var filtroActual = 'todos';
+var borrarId = null;
+var editandoTareaId = null;
+var editandoPedidoId = null;
+var editandoSectorId = null;
+var alarmaTimeouts = {};
+
+// ========== UTILS ==========
+function hoy() { return new Date().toISOString().split('T')[0]; }
+function fmt(d) { if(!d) return ''; var p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function mostrarToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+
+// ========== INIT ==========
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('fecha-agenda').value = hoy();
+  document.getElementById('p-fecha').value = hoy();
+  var op = { weekday: 'long', day: 'numeric', month: 'long' };
+  document.getElementById('fecha-display').textContent = new Date().toLocaleDateString('es-AR', op);
+
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+
+  cargarSectores();
+  escucharPedidos();
+  cargarAlarmas();
+  renderAgenda();
+});
+
+// ========== TABS ==========
+function cambiarTab(t, btn) {
+  document.querySelectorAll('.seccion').forEach(function(s){ s.classList.remove('activa'); });
+  document.querySelectorAll('.tab').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('tab-'+t).classList.add('activa');
+  if (btn) btn.classList.add('active');
+}
+
+// ========== SECTORES ==========
+function cargarSectores() {
+  db.collection('sectores').get().then(function(snap) {
+    if (snap.empty) {
+      var batch = db.batch();
+      SECTORES_INICIALES.forEach(function(s) {
+        var id = s.nombre.replace(/[^a-zA-Z0-9]/g,'_').toLowerCase();
+        batch.set(db.collection('sectores').doc(id), s);
+      });
+      batch.commit().then(function(){ cargarSectores(); });
+    } else {
+      sectores = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+      sectores.sort(function(a,b){ return a.nombre.localeCompare(b.nombre); });
+      poblarSelectSectores();
+      renderSectores();
+    }
+  }).catch(function(e){ mostrarToast('Error cargando sectores'); console.error(e); });
+}
+
+function poblarSelectSectores() {
+  ['p-sector','edit-sector'].forEach(function(id) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    var val = sel.value;
+    sel.innerHTML = '<option value="">— Seleccioná un sector —</option>';
+    sectores.forEach(function(s) {
+      var opt = document.createElement('option');
+      opt.value = s.id; opt.textContent = s.nombre;
+      sel.appendChild(opt);
+    });
+    if (val) sel.value = val;
+  });
+}
+
+function cargarOperarios() {
+  var sectorId = document.getElementById('p-sector').value;
+  var sel = document.getElementById('p-encargado');
+  sel.innerHTML = '';
+  var sector = sectores.find(function(s){ return s.id === sectorId; });
+  if (!sector) { sel.innerHTML = '<option value="">— Primero elegí sector —</option>'; return; }
+  (sector.operarios||[]).forEach(function(op) {
+    var opt = document.createElement('option');
+    opt.value = op.legajo+' - '+op.nombre;
+    opt.textContent = op.legajo+' · '+op.nombre;
+    sel.appendChild(opt);
+  });
+}
+
+function cargarOperariosEdit() {
+  var sectorId = document.getElementById('edit-sector').value;
+  var sel = document.getElementById('edit-encargado');
+  sel.innerHTML = '';
+  var sector = sectores.find(function(s){ return s.id === sectorId; });
+  if (!sector) return;
+  (sector.operarios||[]).forEach(function(op) {
+    var opt = document.createElement('option');
+    opt.value = op.legajo+' - '+op.nombre;
+    opt.textContent = op.legajo+' · '+op.nombre;
+    sel.appendChild(opt);
+  });
+}
+
+function renderSectores() {
+  var lista = document.getElementById('lista-sectores');
+  if (!sectores.length) { lista.innerHTML = '<div class="vacio"><div class="vacio-icon">🏢</div>Sin sectores</div>'; return; }
+  lista.innerHTML = sectores.map(function(s) {
+    return '<div class="sector-item"><div style="flex:1"><div class="sector-nombre">'+s.nombre+'</div><div class="sector-operarios">'+
+      (s.operarios||[]).map(function(o){ return o.legajo+' · '+o.nombre; }).join(' | ')+'</div></div>'+
+      '<button class="btn-icon" onclick="editarSector(\''+s.id+'\')">✏️</button>'+
+      '<button class="btn-icon btn-danger" onclick="borrarSector(\''+s.id+'\')" style="margin-left:4px">✕</button></div>';
+  }).join('');
+}
+
+function abrirModalSector(id) {
+  editandoSectorId = id || null;
+  document.getElementById('modal-sector-titulo').textContent = id ? 'Editar sector' : 'Nuevo sector';
+  if (id) {
+    var s = sectores.find(function(x){ return x.id===id; });
+    document.getElementById('sect-nombre').value = s.nombre;
+    document.getElementById('sect-operarios').value = (s.operarios||[]).map(function(o){ return o.legajo+' '+o.nombre; }).join('\n');
+  } else {
+    document.getElementById('sect-nombre').value = '';
+    document.getElementById('sect-operarios').value = '';
+  }
+  document.getElementById('modal-sector').classList.add('open');
+}
+
+function editarSector(id) { abrirModalSector(id); }
+
+function confirmarSector() {
+  var nombre = document.getElementById('sect-nombre').value.trim();
+  if (!nombre) { mostrarToast('Ingresá el nombre'); return; }
+  var lineas = document.getElementById('sect-operarios').value.trim().split('\n').filter(Boolean);
+  var operarios = lineas.map(function(l) {
+    var parts = l.trim().split(/\s+/);
+    return { legajo: parts[0], nombre: parts.slice(1).join(' ') };
+  });
+  var id = editandoSectorId || nombre.replace(/[^a-zA-Z0-9]/g,'_').toLowerCase();
+  db.collection('sectores').doc(id).set({ nombre: nombre, operarios: operarios }).then(function() {
+    cargarSectores();
+    cerrarModal('modal-sector');
+    mostrarToast('Sector guardado ✓');
+  });
+}
+
+function borrarSector(id) {
+  if (!confirm('¿Borrar este sector?')) return;
+  db.collection('sectores').doc(id).delete().then(function() {
+    cargarSectores();
+    mostrarToast('Sector eliminado');
+  });
+}
+
+// ========== AGENDA ==========
+function cambiarDia(delta) {
+  var fa = document.getElementById('fecha-agenda');
+  var d = new Date(fa.value+'T12:00:00');
+  d.setDate(d.getDate()+delta);
+  fa.value = d.toISOString().split('T')[0];
+  renderAgenda();
+}
+
+function agregarTarea() {
+  var texto = document.getElementById('tarea-texto').value.trim();
+  if (!texto) return;
+  var fecha = document.getElementById('fecha-agenda').value;
+  var prioridad = document.getElementById('tarea-prioridad').value;
+  var hora = document.getElementById('tarea-hora').value;
+  var id = Date.now().toString();
+  db.collection('tareas').doc(id).set({ fecha:fecha, texto:texto, prioridad:prioridad, hora:hora, hecha:false, ts:Date.now() }).then(function() {
+    document.getElementById('tarea-texto').value = '';
+    document.getElementById('tarea-hora').value = '';
+    mostrarToast('Tarea agregada ✓');
+    renderAgenda();
+  });
+}
+
+function toggleTarea(id, hecha) {
+  db.collection('tareas').doc(id).update({ hecha: !hecha }).then(function(){ renderAgenda(); });
+}
+
+function borrarTareaDirecta(id) {
+  db.collection('tareas').doc(id).delete().then(function() {
+    mostrarToast('Tarea eliminada');
+    renderAgenda();
+  });
+}
+
+function abrirEditarTarea(id, texto, prioridad, hora) {
+  editandoTareaId = id;
+  document.getElementById('edit-tarea-texto').value = texto;
+  document.getElementById('edit-tarea-prioridad').value = prioridad;
+  document.getElementById('edit-tarea-hora').value = hora || '';
+  document.getElementById('modal-editar-tarea').classList.add('open');
+}
+
+function confirmarEditarTarea() {
+  if (!editandoTareaId) return;
+  db.collection('tareas').doc(editandoTareaId).update({
+    texto: document.getElementById('edit-tarea-texto').value.trim(),
+    prioridad: document.getElementById('edit-tarea-prioridad').value,
+    hora: document.getElementById('edit-tarea-hora').value
+  }).then(function() {
+    cerrarModal('modal-editar-tarea');
+    mostrarToast('Tarea actualizada ✓');
+    renderAgenda();
+  });
+}
+
+function renderAgenda() {
+  var fecha = document.getElementById('fecha-agenda').value;
+  var lista = document.getElementById('lista-tareas');
+  lista.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando...</div>';
+  document.getElementById('badge-fecha').textContent = fmt(fecha);
+
+  db.collection('tareas').where('fecha','==',fecha).get().then(function(snap) {
+    var items = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+    items.sort(function(a,b) {
+      if(a.hora && b.hora) return a.hora.localeCompare(b.hora);
+      if(a.hora) return -1; if(b.hora) return 1;
+      return (a.ts||0)-(b.ts||0);
+    });
+    document.getElementById('cnt-total').textContent = items.length;
+    document.getElementById('cnt-hechas').textContent = items.filter(function(t){ return t.hecha; }).length;
+    document.getElementById('cnt-pend').textContent = items.filter(function(t){ return !t.hecha; }).length;
+
+    if (!items.length) { lista.innerHTML = '<div class="vacio"><div class="vacio-icon">📋</div>Sin tareas para este día</div>'; return; }
+    lista.innerHTML = items.map(function(t) {
+      var textoSafe = t.texto.replace(/'/g,"\\'").replace(/"/g,'&quot;');
+      return '<div class="tarea-item">'+
+        '<div class="tarea-check '+(t.hecha?'done':'')+'" onclick="toggleTarea(\''+t.id+'\','+t.hecha+')">'+(t.hecha?'✓':'')+'</div>'+
+        '<div class="tarea-body">'+
+          (t.hora?'<div class="tarea-hora">⏰ '+t.hora+'</div>':'')+
+          '<div class="tarea-texto '+(t.hecha?'tachado':'')+'">'+t.texto+'</div>'+
+        '</div>'+
+        '<div class="tarea-acciones">'+
+          '<span class="tarea-prioridad p-'+t.prioridad+'">'+t.prioridad+'</span>'+
+          '<button class="btn-icon" onclick="abrirEditarTarea(\x27'+t.id+'\x27,\x27'+textoSafe+'\x27,\x27'+t.prioridad+'\x27,\x27'+(t.hora||'')+'\x27)">✏️</button>'+
+          '<button class="btn-icon btn-danger" onclick="borrarTareaDirecta(\''+t.id+'\')">✕</button>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+  }).catch(function(e){ lista.innerHTML = '<div class="vacio">Error cargando tareas</div>'; console.error(e); });
+}
+
+// ========== PEDIDOS ==========
+function escucharPedidos() {
+  db.collection('pedidos').orderBy('ts','desc').onSnapshot(function(snap) {
+    pedidos = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+    renderPedidos();
+  }, function(e){ console.error(e); });
+}
+
+function guardarPedido() {
+  var sectorId = document.getElementById('p-sector').value;
+  var desc = document.getElementById('p-descripcion').value.trim();
+  if (!sectorId || !desc) { mostrarToast('Completá sector y descripción'); return; }
+  var sector = sectores.find(function(s){ return s.id===sectorId; });
+  var id = Date.now().toString();
+  db.collection('pedidos').doc(id).set({
+    sector: sector ? sector.nombre : sectorId,
+    encargado: document.getElementById('p-encargado').value,
+    tipo: document.getElementById('p-tipo').value,
+    fecha: document.getElementById('p-fecha').value,
+    descripcion: desc,
+    estado: document.getElementById('p-estado').value,
+    ts: Date.now()
+  }).then(function() {
+    document.getElementById('p-descripcion').value = '';
+    document.getElementById('p-sector').value = '';
+    document.getElementById('p-encargado').innerHTML = '<option>— Primero elegí sector —</option>';
+    document.getElementById('p-fecha').value = hoy();
+    document.getElementById('p-tipo').value = 'Visita';
+    document.getElementById('p-estado').value = 'pendiente';
+    mostrarToast('Pedido guardado ✓');
+    cambiarTab('pedidos', document.querySelectorAll('.tab')[1]);
+  });
+}
+
+function cambiarEstado(id) {
+  var p = pedidos.find(function(x){ return x.id===id; });
+  if (!p) return;
+  var ciclo = ['pendiente','en-curso','resuelto'];
+  var nuevo = ciclo[(ciclo.indexOf(p.estado)+1) % ciclo.length];
+  db.collection('pedidos').doc(id).update({ estado: nuevo }).then(function(){ mostrarToast('Estado actualizado ✓'); });
+}
+
+function abrirEditarPedido(id) {
+  var p = pedidos.find(function(x){ return x.id===id; });
+  if (!p) return;
+  editandoPedidoId = id;
+  poblarSelectSectores();
+  var sectorMatch = sectores.find(function(s){ return s.nombre===p.sector; });
+  document.getElementById('edit-sector').value = sectorMatch ? sectorMatch.id : '';
+  cargarOperariosEdit();
+  setTimeout(function(){
+    document.getElementById('edit-encargado').value = p.encargado || '';
+  }, 100);
+  document.getElementById('edit-tipo').value = p.tipo || 'Visita';
+  document.getElementById('edit-fecha').value = p.fecha || hoy();
+  document.getElementById('edit-descripcion').value = p.descripcion || '';
+  document.getElementById('edit-estado').value = p.estado || 'pendiente';
+  document.getElementById('modal-editar-pedido').classList.add('open');
+}
+
+function confirmarEditarPedido() {
+  if (!editandoPedidoId) return;
+  var sectorId = document.getElementById('edit-sector').value;
+  var sector = sectores.find(function(s){ return s.id===sectorId; });
+  db.collection('pedidos').doc(editandoPedidoId).update({
+    sector: sector ? sector.nombre : sectorId,
+    encargado: document.getElementById('edit-encargado').value,
+    tipo: document.getElementById('edit-tipo').value,
+    fecha: document.getElementById('edit-fecha').value,
+    descripcion: document.getElementById('edit-descripcion').value.trim(),
+    estado: document.getElementById('edit-estado').value
+  }).then(function() {
+    cerrarModal('modal-editar-pedido');
+    mostrarToast('Pedido actualizado ✓');
+  });
+}
+
+function filtrarPedidos(f, btn) {
+  filtroActual = f;
+  document.querySelectorAll('.filtro-btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  renderPedidos();
+}
+
+function limpiarPeriodo() {
+  document.getElementById('filtro-desde').value = '';
+  document.getElementById('filtro-hasta').value = '';
+  renderPedidos();
+}
+
+function getPedidosFiltrados() {
+  var lista = pedidos.slice();
+  var buscar = (document.getElementById('buscar-pedido').value||'').toLowerCase().trim();
+  var desde = document.getElementById('filtro-desde').value || '';
+  var hasta = document.getElementById('filtro-hasta').value || '';
+  if (filtroActual !== 'todos') lista = lista.filter(function(p){ return p.estado===filtroActual; });
+  if (buscar) lista = lista.filter(function(p){ return (p.sector||'').toLowerCase().includes(buscar)||(p.descripcion||'').toLowerCase().includes(buscar)||(p.encargado||'').toLowerCase().includes(buscar); });
+  if (desde) lista = lista.filter(function(p){ return p.fecha >= desde; });
+  if (hasta) lista = lista.filter(function(p){ return p.fecha <= hasta; });
+  return lista;
+}
+
+function estadoLabel(e) {
+  return { pendiente:'⏳ Pendiente', 'en-curso':'🔄 En curso', resuelto:'✅ Resuelto' }[e] || e;
+}
+
+function renderPedidos() {
+  var lista = document.getElementById('lista-pedidos');
+  if (!lista) return;
+  var filtrados = getPedidosFiltrados();
+  if (!filtrados.length) { lista.innerHTML = '<div class="vacio"><div class="vacio-icon">📝</div>Sin registros en esta categoría</div>'; return; }
+  lista.innerHTML = filtrados.map(function(p) {
+    return '<div class="pedido-item">'+
+      '<div class="pedido-header">'+
+        '<div><div class="pedido-sector">'+p.sector+'</div>'+(p.encargado?'<div class="pedido-responsable">👤 '+p.encargado+'</div>':'')+'</div>'+
+        '<span class="pedido-tipo">'+p.tipo+'</span>'+
+      '</div>'+
+      '<div class="pedido-desc">'+p.descripcion+'</div>'+
+      '<div class="pedido-meta">'+
+        '<span class="pedido-fecha">📅 '+fmt(p.fecha)+'</span>'+
+        '<div class="pedido-acciones">'+
+          '<span class="estado-badge estado-'+p.estado+'" onclick="cambiarEstado(\''+p.id+'\')">'+estadoLabel(p.estado)+'</span>'+
+          '<button class="btn-icon" onclick="abrirEditarPedido(\''+p.id+'\')">✏️</button>'+
+          '<button class="btn-icon btn-danger" onclick="abrirModalBorrar(\''+p.id+'\')">✕</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+// ========== MODALES ==========
+function abrirModalBorrar(id) { borrarId = id; document.getElementById('modal-borrar').classList.add('open'); }
+function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
+function confirmarBorrar() {
+  db.collection('pedidos').doc(borrarId).delete().then(function() {
+    mostrarToast('Registro eliminado');
+    cerrarModal('modal-borrar');
+  });
+}
+
+// ========== ALARMAS ==========
+function cargarAlarmas() {
+  try { alarmas = JSON.parse(localStorage.getItem('tms_alarmas')||'[]'); } catch(e){ alarmas=[]; }
+  renderAlarmas();
+  programarAlarmas();
+}
+
+function toggleDiasWrap() {
+  var v = document.getElementById('al-repetir').value;
+  document.getElementById('dias-wrap').style.display = v==='semanal' ? 'block' : 'none';
+}
+
+function toggleDia(btn) { btn.classList.toggle('sel'); }
+
+function agregarAlarma() {
+  var label = document.getElementById('al-label').value.trim();
+  var hora = document.getElementById('al-hora').value;
+  var repetir = document.getElementById('al-repetir').value;
+  if (!label || !hora) { mostrarToast('Completá hora y descripción'); return; }
+  var dias = repetir==='semanal' ? Array.from(document.querySelectorAll('.dia-btn.sel')).map(function(b){ return b.textContent; }) : [];
+  alarmas.push({ id: Date.now(), label:label, hora:hora, repetir:repetir, dias:dias, activa:true });
+  localStorage.setItem('tms_alarmas', JSON.stringify(alarmas));
+  document.getElementById('al-label').value='';
+  document.getElementById('al-hora').value='';
+  document.getElementById('al-repetir').value='una-vez';
+  document.getElementById('dias-wrap').style.display='none';
+  document.querySelectorAll('.dia-btn').forEach(function(b){ b.classList.remove('sel'); });
+  renderAlarmas();
+  programarAlarmas();
+  mostrarToast('Alarma creada ✓');
+}
+
+function renderAlarmas() {
+  var lista = document.getElementById('lista-alarmas');
+  if (!alarmas.length) { lista.innerHTML = '<div class="vacio"><div class="vacio-icon">🔔</div>Sin alarmas configuradas</div>'; return; }
+  lista.innerHTML = alarmas.map(function(a) {
+    var rep = a.repetir==='diaria' ? 'Todos los días' : a.repetir==='semanal' ? a.dias.join(' · ') : 'Una vez';
+    return '<div class="alarma-item">'+
+      '<div class="alarma-hora">'+a.hora+'</div>'+
+      '<div class="alarma-body"><div class="alarma-label">'+a.label+'</div><div class="alarma-dias">'+rep+'</div></div>'+
+      '<button class="alarma-toggle '+(a.activa?'on':'')+'" onclick="toggleAlarma('+a.id+')"></button>'+
+      '<button class="btn-icon btn-danger" onclick="borrarAlarma('+a.id+')" style="margin-left:6px">✕</button>'+
+    '</div>';
+  }).join('');
+}
+
+function toggleAlarma(id) {
+  var a = alarmas.find(function(x){ return x.id===id; });
+  if(a){ a.activa=!a.activa; localStorage.setItem('tms_alarmas',JSON.stringify(alarmas)); renderAlarmas(); programarAlarmas(); }
+}
+
+function borrarAlarma(id) {
+  alarmas = alarmas.filter(function(a){ return a.id!==id; });
+  localStorage.setItem('tms_alarmas',JSON.stringify(alarmas));
+  renderAlarmas(); programarAlarmas();
+  mostrarToast('Alarma eliminada');
+}
+
+function programarAlarmas() {
+  Object.values(alarmaTimeouts).forEach(function(t){ clearTimeout(t); });
+  alarmaTimeouts = {};
+  alarmas.filter(function(a){ return a.activa; }).forEach(function(a) {
+    var ahora = new Date();
+    var partes = a.hora.split(':');
+    var disparo = new Date();
+    disparo.setHours(parseInt(partes[0]), parseInt(partes[1]), 0, 0);
+    var diasMap = ['D','L','M','X','J','V','S'];
+    var diaHoy = diasMap[ahora.getDay()];
+    var aplica = a.repetir==='diaria' || a.repetir==='una-vez' || (a.repetir==='semanal' && a.dias.indexOf(diaHoy)>=0);
+    if (aplica) {
+      if (disparo <= ahora) disparo.setDate(disparo.getDate()+1);
+      var diff = disparo - ahora;
+      alarmaTimeouts[a.id] = setTimeout(function(){ dispararAlarma(a); }, diff);
+    }
+  });
+}
+
+function dispararAlarma(a) {
+  if (Notification.permission==='granted') { new Notification('TMS · Alarma', { body: a.label }); }
+  mostrarToast('🔔 '+a.label);
+  if (a.repetir!=='una-vez') setTimeout(function(){ programarAlarmas(); }, 60000);
+}
+
+// ========== EXPORTAR ==========
+function exportarExcel() {
+  var datos = getPedidosFiltrados();
+  var rows = [['Fecha','Sector','Encargado','Tipo','Descripción','Estado']];
+  datos.forEach(function(p){ rows.push([fmt(p.fecha),p.sector,p.encargado||'-',p.tipo,p.descripcion,estadoLabel(p.estado)]); });
+  var csv = rows.map(function(r){ return r.map(function(c){ return '"'+String(c||'').replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  descargar(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}), 'tms-pedidos-'+hoy()+'.csv');
+  mostrarToast('Exportando...');
+}
+
+function exportarPDF() {
+  var datos = getPedidosFiltrados();
+  var desde = document.getElementById('filtro-desde').value;
+  var hasta = document.getElementById('filtro-hasta').value;
+  var periodo = desde && hasta ? 'Período: '+fmt(desde)+' al '+fmt(hasta)+' · ' : '';
+  var filas = datos.map(function(p){
+    return '<tr><td>'+fmt(p.fecha)+'</td><td><b>'+p.sector+'</b></td><td>'+(p.encargado||'-')+'</td><td>'+p.tipo+'</td><td>'+p.descripcion+'</td><td>'+estadoLabel(p.estado)+'</td></tr>';
+  }).join('');
+  var win = window.open('','_blank');
+  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>TMS Pedidos</title><style>body{font-family:Arial,sans-serif;font-size:12px}h1{color:#2C3E50}table{width:100%;border-collapse:collapse}th{background:#2C3E50;color:white;padding:7px 9px;text-align:left;font-size:11px}td{padding:6px 9px;border-bottom:1px solid #e2e5ea;vertical-align:top}tr:nth-child(even) td{background:#f9fafb}</style></head><body>'+
+    '<h1>TMS · Registro de Pedidos</h1><p style="color:#6b7280;font-size:11px">'+periodo+'Generado '+new Date().toLocaleDateString('es-AR')+' · '+datos.length+' registros</p>'+
+    '<table><thead><tr><th>Fecha</th><th>Sector</th><th>Encargado</th><th>Tipo</th><th>Descripción</th><th>Estado</th></tr></thead><tbody>'+filas+'</tbody></table>'+
+    '<script>window.onload=function(){window.print();}<\/script></body></html>');
+  win.document.close();
+}
+
+function exportarWord() {
+  var datos = getPedidosFiltrados();
+  var filas = datos.map(function(p){
+    return '<tr><td style="border:1px solid #ccc;padding:5px">'+fmt(p.fecha)+'</td><td style="border:1px solid #ccc;padding:5px"><b>'+p.sector+'</b></td><td style="border:1px solid #ccc;padding:5px">'+(p.encargado||'-')+'</td><td style="border:1px solid #ccc;padding:5px">'+p.tipo+'</td><td style="border:1px solid #ccc;padding:5px">'+p.descripcion+'</td><td style="border:1px solid #ccc;padding:5px">'+estadoLabel(p.estado)+'</td></tr>';
+  }).join('');
+  var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial;font-size:11pt}h1{color:#2C3E50}table{border-collapse:collapse;width:100%}th{background:#2C3E50;color:white;padding:6pt 8pt;font-size:10pt;border:1px solid #ccc}</style></head><body>'+
+    '<h1>TMS · Registro de Pedidos</h1><p style="color:#6b7280;font-size:10pt">Generado '+new Date().toLocaleDateString('es-AR')+' · '+datos.length+' registros</p>'+
+    '<table><thead><tr><th>Fecha</th><th>Sector</th><th>Encargado</th><th>Tipo</th><th>Descripción</th><th>Estado</th></tr></thead><tbody>'+filas+'</tbody></table></body></html>';
+  descargar(new Blob(['\uFEFF'+html],{type:'application/msword;charset=utf-8'}), 'tms-pedidos-'+hoy()+'.doc');
+  mostrarToast('Exportando...');
+}
+
+function descargar(blob, nombre) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href=url; a.download=nombre; a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
